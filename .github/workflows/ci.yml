@@ -82,9 +82,18 @@ jobs:
 
       - name: Verify no audit outputs are tracked
         run: |
-          set -euo pipefail
-          tracked="$(git ls-files)"
-          if printf '%s\n' "$tracked" | rg -i '(^|/)audit(-|_|/|smoke)|model-audit-report|model_due_diligence_report\.(md|json|sarif)$|(^|/)modelscan\.json$|(^|/)semgrep\.json$|(^|/)bandit\.json$|(^|/)detect-secrets\.json$|(^|/)pip-audit-[^/]+\.json$'; then
-            echo "ERROR: audit or scanner output files must not be tracked in git." >&2
-            exit 1
-          fi
+          python - <<'PY'
+          import re
+          import subprocess
+
+          examples = {
+              b"examples/audit-huggingface-clone.sh",
+              b"examples/audit-installed-ollama.sh",
+              b"examples/audit-local-gguf.sh",
+          }
+          output = re.compile(rb"(^|/)audit(-|_|/|smoke)|model-audit-report|model_due_diligence_report\.(md|json|sarif)$|(^|/)modelscan\.json$|(^|/)semgrep\.json$|(^|/)bandit\.json$|(^|/)detect-secrets\.json$|(^|/)pip-audit-[^/]+\.json$", re.IGNORECASE)
+          tracked = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          violations = [path for path in tracked if path not in examples and output.search(path)]
+          if violations:
+              raise SystemExit(f"Tracked audit or scanner outputs: {violations!r}")
+          PY
