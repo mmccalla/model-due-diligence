@@ -36,7 +36,12 @@ def add_scan_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--skip-modelscan", action="store_true", help="Skip ModelScan.")
     parser.add_argument("--skip-semgrep", action="store_true", help="Skip Semgrep.")
     parser.add_argument("--skip-bandit", action="store_true", help="Skip Bandit.")
-    parser.add_argument("--skip-pip-audit", action="store_true", help="Skip pip-audit.")
+    parser.add_argument("--skip-pip-audit", action="store_true", help="Skip pip-audit even if resolution is allowed.")
+    parser.add_argument(
+        "--allow-dependency-resolution",
+        action="store_true",
+        help="Opt in to pip-audit for trusted inputs only; dependency resolution is not strictly static.",
+    )
     parser.add_argument("--skip-detect-secrets", action="store_true", help="Skip detect-secrets.")
     parser.add_argument("--skip-quality-self-check", action="store_true", help="Skip project quality self-checks.")
     parser.add_argument(

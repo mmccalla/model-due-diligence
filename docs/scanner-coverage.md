@@ -24,7 +24,7 @@ Coverage is intentionally conservative. A finding is evidence for review, not pr
 | Binary string indicators | Yes | No | Basic coverage |
 | High-entropy anomaly detection | Yes | No | Basic coverage |
 | Secrets detection | Yes | detect-secrets | Covered |
-| Dependency vulnerability checks | No | pip-audit / Dependabot | Covered for Python dependency files |
+| Dependency vulnerability checks | No | pip-audit (opt-in) / Dependabot | Supported requirements text files only for pip-audit |
 | Git provenance checks | Yes | No | Basic coverage |
 | Project code quality | No | Ruff / Pyright / mypy / pytest | Covered |
 | Repository semantic security analysis | No | CodeQL | Covered in GitHub Actions |
@@ -249,11 +249,13 @@ Limitations:
 
 Coverage:
 
-- `requirements.txt` where present;
+- `requirements.txt`, `requirements-dev.txt`, and `requirements-scanners.txt` where present, with explicit `--allow-dependency-resolution`;
 - known vulnerable packages and versions.
 
 Limitations:
 
+- [PyPA's security model](https://github.com/pypa/pip-audit#security-model) treats resolution as installation-equivalent for trust; only opt in for trusted inputs, in an isolated environment;
+- pyproject and non-requirements lock/environment files remain native inventory inputs, not pip-audit requirements inputs;
 - depends on vulnerability database freshness;
 - does not cover every package ecosystem;
 - does not assess whether vulnerable code paths are reachable.

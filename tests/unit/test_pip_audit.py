@@ -17,7 +17,7 @@ def _context_for(tmp_path: Path, target: Path) -> ScanContext:
     )
 
 
-def test_find_dependency_files_includes_all_supported_names(tmp_path: Path) -> None:
+def test_find_dependency_files_excludes_non_requirements_formats(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "requirements.txt").write_text("requests==2.31.0\n", encoding="utf-8")
@@ -26,7 +26,7 @@ def test_find_dependency_files_includes_all_supported_names(tmp_path: Path) -> N
 
     files = PipAuditAdapter._find_dependency_files(_context_for(tmp_path, repo))
 
-    assert [path.name for path in files] == ["pyproject.toml", "requirements-dev.txt", "requirements.txt"]
+    assert [path.name for path in files] == ["requirements-dev.txt", "requirements.txt"]
 
 
 def test_find_dependency_files_returns_single_file_target(tmp_path: Path) -> None:

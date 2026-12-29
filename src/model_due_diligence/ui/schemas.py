@@ -90,6 +90,7 @@ class ScanOptions(BaseModel):
     skip_semgrep: bool = False
     skip_bandit: bool = False
     skip_pip_audit: bool = False
+    allow_dependency_resolution: bool = Field(default=False, strict=True)
     skip_detect_secrets: bool = False
     skip_modelscan: bool = False
     timeout_seconds: int = Field(default=300, ge=1, le=3600)

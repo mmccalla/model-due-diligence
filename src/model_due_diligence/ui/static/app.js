@@ -112,7 +112,7 @@
       skip_external: ui.optSkipExternal.checked,
       skip_semgrep: ui.optSkipSemgrep.checked,
       skip_bandit: ui.optSkipBandit.checked,
-      skip_pip_audit: false,
+      skip_pip_audit: true,
       skip_detect_secrets: false,
       skip_modelscan: false,
       timeout_seconds: Number(ui.optTimeout.value) || 300,

@@ -161,6 +161,12 @@ class ScanContext:
     skip_modelscan: bool = False
     skip_quality_self_check: bool = False
     quality_self_check: bool = False
+    allow_dependency_resolution: bool = False
+
+    @property
+    def dependency_resolution_allowed(self) -> bool:
+        """Return true only for explicit opt-in; skip flags always win."""
+        return self.allow_dependency_resolution is True and not (self.skip_external or self.skip_pip_audit)
 
 
 @dataclass(frozen=True, slots=True)

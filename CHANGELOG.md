@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Make pip-audit dependency resolution an explicit opt-in for trusted requirements via CLI/API; skip flags take precedence. Report missing advisory coverage without increasing the risk score.
+- Default the Hugging Face clone helper to native scanning and keep dependency resolution disabled in the browser.
+- Limit pip-audit requirements mode to supported requirements text files; other dependency metadata remains in native inventory. Report resolver launch failures as errors.
+
+### Fixed
+
+- Use explicit unsigned little-endian parsing for GGUF version bytes, avoiding a newer Pyright unnecessary-cast error without changing parsing behaviour.
+
 ## [0.2.0] - 2026-06-14
 
 ### Added

@@ -189,7 +189,7 @@ Model repositories or this project may include dependency files with known vulne
 
 Controls:
 
-- pip-audit integration for `requirements.txt`;
+- pip-audit integration for trusted requirements only, explicitly opted in; resolution can cross the static trust boundary ([PyPA security model](https://github.com/pypa/pip-audit#security-model));
 - Dependabot for repository dependencies and GitHub Actions;
 - CI quality checks;
 - contribution rules for dependency additions.

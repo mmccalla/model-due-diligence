@@ -119,7 +119,7 @@ The tool produces:
 
 ## What the tool does not do
 
-The tool is intentionally static. During normal scanning it does **not**:
+The native scan is static. For an untrusted local checkout, use `--skip-external` in an isolated, credential-free, network-disabled environment. Native scanning does **not**:
 
 - load model weights;
 - import untrusted repository code;
@@ -128,6 +128,14 @@ The tool is intentionally static. During normal scanning it does **not**:
 - send artefacts to external services;
 - require network access for local scanning;
 - decide automatically that a model is safe.
+
+Optional external scanners have their own trust boundaries. In particular, dependency resolution via
+[PyPA pip-audit](https://github.com/pypa/pip-audit#security-model) is **not guaranteed to be static**.
+The resolver is disabled by default even when scanner extras are installed. For reviewed, trusted
+requirements only, run a separate opt-in scan with `--allow-dependency-resolution` (requires pip-audit).
+Both `--skip-external` and `--skip-pip-audit` override this flag. Skipped dependency advisory coverage
+is reported separately from risk; a skipped or clean result is not evidence that dependencies are safe.
+Resolution may access the network and run build code; use isolated, credential-free infrastructure.
 
 Static scanning cannot reliably detect:
 
@@ -250,7 +258,7 @@ Rules:
 | Binary string indicators | Yes | No | Basic coverage |
 | High-entropy anomaly detection | Yes | No | Basic coverage |
 | Pattern-based secret indicators | Yes (heuristic) | detect-secrets | Covered |
-| Dependency vulnerability checks | No | pip-audit | Covered for supported dependency files |
+| Dependency vulnerability checks | No | pip-audit (explicit opt-in) | Supported requirements text files; no default advisory coverage |
 | Git provenance checks | Yes | No | Basic coverage |
 | This project's code quality | No | Ruff / Pyright / mypy / pytest | CI only; optional `--quality-self-check` |
 | This repository semantic security analysis | No | CodeQL | CI only — does not scan your model checkout |
@@ -443,7 +451,7 @@ usage: model-due-diligence [-h] [--out OUT] [--timeout TIMEOUT]
                            [--format FORMATS] [--skip-external]
                            [--skip-modelscan] [--skip-semgrep]
                            [--skip-bandit] [--skip-pip-audit]
-                           [--skip-detect-secrets]
+                           [--allow-dependency-resolution] [--skip-detect-secrets]
                            [--skip-quality-self-check]
                            [--quality-self-check]
                            [--fail-on {low,medium,high,critical}]
@@ -457,11 +465,12 @@ usage: model-due-diligence [-h] [--out OUT] [--timeout TIMEOUT]
 | `--out` | Output report directory |
 | `--timeout` | Per-tool timeout in seconds |
 | `--format` | Comma-separated report formats: `markdown,json,sarif` |
-| `--skip-external` | Skip all optional external scanner tools |
+| `--skip-external` | Skip all optional external scanner tools, including dependency resolution |
 | `--skip-modelscan` | Skip ModelScan only |
 | `--skip-semgrep` | Skip Semgrep only |
 | `--skip-bandit` | Skip Bandit only |
-| `--skip-pip-audit` | Skip pip-audit only |
+| `--skip-pip-audit` | Skip pip-audit even if resolution is allowed |
+| `--allow-dependency-resolution` | Opt in to pip-audit for trusted requirements only; not a strictly static scan |
 | `--skip-detect-secrets` | Skip detect-secrets only |
 | `--quality-self-check` | Run Ruff, Pyright and mypy against this project as optional self-checks |
 | `--skip-quality-self-check` | Skip quality self-checks |
@@ -481,7 +490,7 @@ manifest and blob store is present.
 usage: mdd-ollama [-h] [--ollama-models-dir OLLAMA_MODELS_DIR] [--out OUT]
                   [--timeout TIMEOUT] [--format FORMATS] [--skip-external]
                   [--skip-modelscan] [--skip-semgrep] [--skip-bandit]
-                  [--skip-pip-audit] [--skip-detect-secrets]
+                  [--skip-pip-audit] [--allow-dependency-resolution] [--skip-detect-secrets]
                   [--skip-quality-self-check] [--quality-self-check]
                   [--fail-on {low,medium,high,critical}] [--keep-staged]
                   model
@@ -513,7 +522,7 @@ Use the helper script:
   ./audit-qwen3
 ```
 
-The script clones into a temporary directory, runs the scanner, writes reports to the output directory and removes the temporary clone afterwards.
+The script clones into a temporary directory, runs the native scanner by default, writes reports and removes the clone. The clone itself requires network access. Set `MDD_SKIP_EXTERNAL=false` only after assessing optional scanner trust boundaries; the helper never opts in to dependency resolution.
 
 ### Audit a local GGUF file
 
@@ -542,7 +551,7 @@ mdd tests/fixtures/safe_repo \
   --skip-external
 ```
 
-A fuller CI gate can install scanner extras and run:
+For broader static coverage, CI can install scanner extras and run the following. This does not include pip-audit dependency resolution; audit reviewed dependencies separately with explicit opt-in:
 
 ```zsh
 mdd ./downloaded-model \

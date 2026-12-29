@@ -59,6 +59,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             skip_semgrep=args.skip_semgrep,
             skip_bandit=args.skip_bandit,
             skip_pip_audit=args.skip_pip_audit,
+            allow_dependency_resolution=args.allow_dependency_resolution,
             skip_detect_secrets=args.skip_detect_secrets,
             skip_modelscan=args.skip_modelscan,
             skip_quality_self_check=args.skip_quality_self_check,
