@@ -77,7 +77,7 @@ Native scanners are always part of the package. External scanners are optional c
 
 When an external scanner is missing, unavailable or exits non-zero, the report records that explicitly. This is intentional: missing evidence must be visible rather than silently ignored.
 
-For a lightweight scan, enable `skip_external` in the UI options. For fuller local coverage, install and run the dashboard from:
+For a native-only first pass on untrusted input, leave `skip_external` enabled and use a credential-free, network-disabled environment. The browser never opts into pip-audit. API clients may explicitly set boolean `allow_dependency_resolution: true` for trusted inputs only; both skip flags take precedence. Resolution is not guaranteed static (see [PyPA security model](https://github.com/pypa/pip-audit#security-model)). Skipped advisory coverage is reported. For fuller local coverage, install and run the dashboard from:
 
 ```zsh
 python -m pip install -e ".[dev,scanners,semgrep]"

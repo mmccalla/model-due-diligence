@@ -51,6 +51,28 @@ class ExternalScannerRunner:
         command_results = [result.tool_result for result in scanner_results]
         findings = [finding for result in scanner_results for finding in result.findings]
 
+        if not context.dependency_resolution_allowed:
+            findings.append(
+                Finding(
+                    severity=Severity.INFO,
+                    category="dependency_audit_skipped",
+                    file="",
+                    message="Dependency advisory coverage not assessed: pip-audit resolution was not enabled.",
+                    recommendation="Only for trusted inputs, opt in with --allow-dependency-resolution.",
+                    scanner="pip-audit",
+                )
+            )
+        elif not any(result.tool == "pip-audit" for result in command_results):
+            findings.append(
+                Finding(
+                    severity=Severity.INFO,
+                    category="dependency_audit_not_applicable",
+                    file="",
+                    message="No supported requirements files found; dependency advisory coverage not assessed.",
+                    scanner="pip-audit",
+                )
+            )
+
         return command_results, findings
 
     def _run_enabled_scanners(self, context: ScanContext) -> Iterable[ExternalScannerResult]:
@@ -63,7 +85,7 @@ class ExternalScannerRunner:
         if not context.skip_bandit:
             yield self._bandit.run(context)
 
-        if not context.skip_pip_audit:
+        if context.dependency_resolution_allowed:
             yield from self._pip_audit.run(context)
 
         if not context.skip_detect_secrets:
@@ -78,7 +100,7 @@ class ExternalScannerRunner:
             severity=Severity.LOW,
             category="external_scanners_skipped",
             file="",
-            message="External scanners were skipped by CLI option.",
-            recommendation="Rerun without --skip-external for fuller supply-chain due diligence.",
+            message="External scanners, including pip-audit dependency coverage, were skipped by configuration.",
+            recommendation="Review skipped coverage before enabling additional tools.",
             scanner="external_scanner_runner",
         )

@@ -15,7 +15,7 @@ import re
 import struct
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, BinaryIO, cast
+from typing import Any, BinaryIO
 
 from model_due_diligence.config.defaults import GGUF_MAGIC, SAFETENSORS_MAX_HEADER_BYTES
 from model_due_diligence.domain.models import Finding, ModelMetadata, ScanContext, Severity
@@ -86,7 +86,7 @@ class ModelMetadataScanner:
         data = file.read(ModelMetadataScanner.gguf_version_bytes)
         if len(data) != ModelMetadataScanner.gguf_version_bytes:
             return None
-        return cast(int, struct.unpack("<I", data)[0])
+        return int.from_bytes(data, "little")
 
     def _scan_safetensors(self, context: ScanContext, path: Path) -> tuple[ModelMetadata, list[Finding]]:
         relative = safe_relative(path, context.root)

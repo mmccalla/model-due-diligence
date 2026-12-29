@@ -12,7 +12,7 @@ due diligence, write reports to the output directory and remove the clone.
 Environment overrides (optional):
   MDD_TIMEOUT_SECONDS   Per-tool timeout (default: 300)
   MDD_FAIL_ON           Risk threshold: low|medium|high|critical (default: high)
-  MDD_SKIP_EXTERNAL     Set to 1 or true to skip external scanners
+  MDD_SKIP_EXTERNAL     Defaults to true; set to 0 or false to enable optional scanners (not pip-audit)
 
 Examples:
   ./examples/audit-huggingface-clone.sh \
@@ -32,7 +32,7 @@ timeout_seconds="${MDD_TIMEOUT_SECONDS:-300}"
 fail_on="${MDD_FAIL_ON:-high}"
 skip_external_flag=()
 
-if [[ "${MDD_SKIP_EXTERNAL:-false}" == "1" || "${MDD_SKIP_EXTERNAL:-false}" == "true" ]]; then
+if [[ "${MDD_SKIP_EXTERNAL:-true}" != "0" && "${MDD_SKIP_EXTERNAL:-true}" != "false" ]]; then
   skip_external_flag=(--skip-external)
 fi
 

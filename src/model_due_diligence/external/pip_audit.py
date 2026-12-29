@@ -11,7 +11,6 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from model_due_diligence.config.defaults import DEPENDENCY_FILE_NAMES
 from model_due_diligence.domain.models import CommandResult, ExternalScannerResult, Finding, ScanContext, Severity
 from model_due_diligence.external.command_runner import run_command
 
@@ -20,10 +19,13 @@ class PipAuditAdapter:
     """Run pip-audit against supported Python dependency files."""
 
     tool_name = "pip-audit"
+    REQUIREMENTS_FILE_NAMES = frozenset({"requirements.txt", "requirements-dev.txt", "requirements-scanners.txt"})
 
     def run(self, context: ScanContext) -> list[ExternalScannerResult]:
         """Run pip-audit for each supported requirements file found."""
 
+        if not context.dependency_resolution_allowed:
+            return []
         dependency_files = self._find_dependency_files(context)
 
         if not dependency_files:
@@ -54,10 +56,12 @@ class PipAuditAdapter:
     @staticmethod
     def _find_dependency_files(context: ScanContext) -> list[Path]:
         if context.target.is_file():
-            return [context.target] if context.target.name in DEPENDENCY_FILE_NAMES else []
+            return [context.target] if context.target.name in PipAuditAdapter.REQUIREMENTS_FILE_NAMES else []
 
         return sorted(
-            path for path in context.target.rglob("*") if path.is_file() and path.name in DEPENDENCY_FILE_NAMES
+            path
+            for path in context.target.rglob("*")
+            if path.is_file() and path.name in PipAuditAdapter.REQUIREMENTS_FILE_NAMES
         )
 
     @staticmethod
@@ -92,7 +96,7 @@ class PipAuditAdapter:
                 )
             ]
 
-        if result.exit_code in (0, None):
+        if result.exit_code == 0:
             return []
 
         if result.exit_code == 1:
@@ -115,9 +119,13 @@ class PipAuditAdapter:
                 severity=Severity.MEDIUM,
                 category="external_scanner_error",
                 file=file_path,
-                message=f"pip-audit exited with unexpected code {result.exit_code}.",
+                message=(
+                    "pip-audit did not complete; dependency advisory coverage not assessed."
+                    if result.exit_code is None
+                    else f"pip-audit exited with unexpected code {result.exit_code}."
+                ),
                 evidence=self._evidence(result),
-                recommendation="Review stderr/stdout and rerun pip-audit manually if needed.",
+                recommendation="Review stderr/stdout and rerun only for trusted inputs if needed.",
                 scanner=self.tool_name,
             )
         ]

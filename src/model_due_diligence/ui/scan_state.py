@@ -20,6 +20,6 @@ def _has_tool_execution_issues(tools: list[CommandResult]) -> bool:
     for tool in tools:
         if not tool.available:
             return True
-        if tool.exit_code is not None and tool.exit_code != 0:
+        if tool.exit_code != 0:
             return True
     return False

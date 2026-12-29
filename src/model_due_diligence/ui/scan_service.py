@@ -61,6 +61,7 @@ def prepare_scan(request: ScanTargetRequest, output_dir: Path) -> PreparedScan:
             skip_semgrep=options.skip_semgrep,
             skip_bandit=options.skip_bandit,
             skip_pip_audit=options.skip_pip_audit,
+            allow_dependency_resolution=options.allow_dependency_resolution,
             skip_detect_secrets=options.skip_detect_secrets,
             skip_modelscan=options.skip_modelscan,
         )
@@ -80,6 +81,7 @@ def prepare_scan(request: ScanTargetRequest, output_dir: Path) -> PreparedScan:
         skip_semgrep=options.skip_semgrep,
         skip_bandit=options.skip_bandit,
         skip_pip_audit=options.skip_pip_audit,
+        allow_dependency_resolution=options.allow_dependency_resolution,
         skip_detect_secrets=options.skip_detect_secrets,
         skip_modelscan=options.skip_modelscan,
     )
@@ -103,7 +105,7 @@ def run_scan(
     app: ModelDueDiligenceApp | None = None,
     runner: RunScanFn | None = None,
 ) -> ScanResponse:
-    """Run a static scan and return a serialised report payload."""
+    """Run a scan and return a serialised report payload."""
 
     target_label = request.target.strip()
     target_type_label = "ollama" if request.target_type == ScanTargetType.OLLAMA else "path"
@@ -126,6 +128,12 @@ def run_scan(
     warnings: list[str] = []
     if request.options.skip_external:
         warnings.append("External scanners were skipped for this run.")
+    else:
+        warnings.extend(
+            finding.message
+            for finding in report.findings
+            if finding.category in {"dependency_audit_skipped", "dependency_audit_not_applicable"}
+        )
 
     state = derive_scan_interaction_state(report, warnings)
     message = _scan_completion_message(state)
@@ -179,7 +187,7 @@ def _preview_ollama_target(model_name: str) -> ScanPreviewResponse:
         resolved_path=str(staged_path),
         items=items,
         warnings=[
-            "Static inspection only. No model weights will be loaded and no inference will run.",
+            "No model weights will be loaded and no inference will run. Optional dependency resolution is not static.",
         ],
         message=f"Ready to inspect staged artefacts for Ollama model {model_name!r}.",
     )
@@ -202,7 +210,7 @@ def _preview_path_target(raw_target: str) -> ScanPreviewResponse:
         resolved_path=str(target),
         items=items,
         warnings=[
-            "Static inspection only. No model weights will be loaded and no inference will run.",
+            "No model weights will be loaded and no inference will run. Optional dependency resolution is not static.",
         ],
         message=message,
     )
@@ -287,7 +295,7 @@ def _summary_findings_count(summary: AuditSummary | dict[str, Any]) -> int:
 
 def _scan_completion_message(state: InteractionState) -> str:
     if state == InteractionState.PARTIAL_SUCCESS:
-        return "Static scan completed with scanner warnings. Review findings and tool status before loading the model."
+        return "Scan completed with scanner warnings. Review findings and tool status before loading the model."
     if state == InteractionState.WARNING:
-        return "Static scan completed with configuration warnings. Review findings before loading the model."
-    return "Static scan completed. Review findings before loading the model."
+        return "Scan completed with configuration warnings. Review findings before loading the model."
+    return "Scan completed. Review findings before loading the model."
